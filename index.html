@@ -147,7 +147,7 @@ button.home-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(29
       </ul>
       <div class="btns">
         <button type="button" id="btnTop" aria-pressed="false">위에서 보기 (V)</button>
-        <button type="button" id="btnHome">현관으로 (R)</button>
+        <button type="button" id="btnHome">처음 위치로 (R)</button>
         <button type="button" id="btnMenu">집 고르기</button>
       </div>
     </section>
@@ -180,7 +180,7 @@ if(!window.THREE){var f=document.createElement('div');f.className='fail';f.textC
 
 /* ---------- 평면 데이터 (단위 m, 벽 중심선 기준. x=동쪽, z=남쪽) ---------- */
 var H=2.3, TE=0.2, TI=0.12, EYE=1.58, R=0.22, HEAD=2.1;
-var PLAN_W=0, PLAN_D=0, WALLS=[], SHAFTS=[], ROOMS=[], LAMPS=[], START={x:0,z:0,yaw:Math.PI}, HALL_Z=0, HOME=null, HOME_ID='';
+var PLAN_W=0, PLAN_D=0, WALLS=[], SHAFTS=[], ROOMS=[], LAMPS=[], START={x:0,z:0,yaw:Math.PI}, HALL_Z=0, FROM={x:0,z:0,yaw:Math.PI}, HOME=null, HOME_ID='';
 function h(c,a,b,t,ops){return {ax:'h',c:c,a:a,b:b,t:t,ops:ops||[]};}
 function v(c,a,b,t,ops){return {ax:'v',c:c,a:a,b:b,t:t,ops:ops||[]};}
 function win(a,b,sill,head){return {kind:'window',a:a,b:b,sill:sill,head:head};}
@@ -198,7 +198,7 @@ HOMES.y={
   name:'영종어울림1차', type:'방 4개 · 욕실 2개 · 좌우반전 · 모던 타일',
   spec:'공급 134㎡ · 전용 103.82㎡ · 약 13,990 × 11,950 mm',
   note:'전체 약 <b>13,990 × 11,950 mm</b> · 전용 <b>103.82㎡</b> 기준 축척<br>평면도를 누르면 그 자리로 이동합니다',
-  W:13.99, D:11.95, start:{x:9.695,z:4.05,yaw:Math.PI}, hallZ:1.75, stayOpen:true, theme:'y',
+  W:13.99, D:11.95, start:{x:9.75,z:1.95,yaw:Math.PI}, hallZ:1.75, from:{x:13.0,z:1.975,yaw:Math.PI/2}, theme:'y',
   walls:[
     /* 외벽 */
     h(0.79, 0, 3.51, TE, [win(1.96,3.36,1.0,2.1)]),
@@ -214,7 +214,7 @@ HOMES.y={
     v(0, 0.79, 11.95, TE),
     /* 전실 (현관문 밖 전용 공간) */
     h(0.84, 8.83, 11.55, TE),
-    v(11.55, 0.84, 3.09, TE, [shut(1.5,2.45)]),
+    v(11.55, 0.84, 3.09, TE, [entry(1.5,2.45)]),
     /* 내벽 */
     v(3.51, 0.79, 1.82, TI),
     h(1.82, 0, 4.99, TI, [glass(1.96,2.6), open(2.6,3.36)]),
@@ -685,11 +685,14 @@ function buildWall(w){
     else if(o.kind==='entry'){
       doorFrame(w,o);
       var dw=(o.b-o.a)-0.1, dh=o.head-0.05;
-      entryDoor=new THREE.Group();entryDoor.position.set(o.a+0.05,0,w.c);world.add(entryDoor);
-      addBox(0,-0.035,dw,0.035,0,dh,MAT.entryDoor,entryDoor);
+      var dg=new THREE.Group(), dbase=(w.ax==='v')?-Math.PI/2:0;
+      if(w.ax==='v')dg.position.set(w.c,0,o.a+0.05);else dg.position.set(o.a+0.05,0,w.c);
+      dg.userData.base=dbase;world.add(dg);
+      if(o.stay){dg.rotation.y=dbase-1.72;}else{dg.rotation.y=dbase;entryDoor=dg;}
+      addBox(0,-0.035,dw,0.035,0,dh,MAT.entryDoor,dg);
       [1,-1].forEach(function(sd){
-        addBox(dw-0.15,sd*0.035,dw-0.11,sd*0.1,0.86,1.2,MAT.steel,entryDoor);
-        addBox(dw-0.21,sd*0.035,dw-0.05,sd*0.05,1.28,1.42,MAT.black,entryDoor);
+        addBox(dw-0.15,sd*0.035,dw-0.11,sd*0.1,0.86,1.2,MAT.steel,dg);
+        addBox(dw-0.21,sd*0.035,dw-0.05,sd*0.05,1.28,1.42,MAT.black,dg);
       });
       var blk;
       if(o.stay){blk=[o.a-0.1,w.c,o.a+0.09,w.c+dw+0.02];}  /* 열어 둔 문짝 자리 */
@@ -983,13 +986,21 @@ HOMES.y.build=function(){
   var z;
   tileRoom([0,1.82,1.74,4.77],[0.1,0.06,0.06,0.06],[0.90,1.68]);
   tileRoom([10.57,3.09,12.64,5.54],[0.06,0.1,0.1,0.06],[10.64,11.42]);
-  /* 전실: 현관문 밖의 전용 공간. 동쪽 문은 승강기 홀로 나가는 문이라 닫아 두었다 */
+  /* 전실: 승강기 홀에서 문을 열고 들어오는 전용 공간. 현관문은 열어 두었다 */
   F(9.33,2.6,10.06,3.06,0,0.014,0x4a4640,false);
   F(9.15,0.97,10.35,1.3,0.4,0.45,MAT.walnut,true);legs(9.15,0.97,10.35,1.3,0.4,MAT.blackMetal,0.03,0.03);
   wallArt('h',0.94,9.4,10.1,1.2,1.9,1,108);
-  addCyl(10.78,1.12,0.11,0,0.5,MAT.charcoal,20);solidOnly(10.67,1.01,10.89,1.23);
-  plant(11.14,1.22,0.95,true);
+  addCyl(10.9,2.78,0.11,0,0.5,MAT.charcoal,20);solidOnly(10.79,2.67,11.01,2.89);
+  plant(11.2,2.72,0.9,true);
   hallLight(9.7,2.0);
+  /* 전실 문 밖 승강기 홀: 들어오는 장면에만 보인다 */
+  quad(11.65,0.89,13.6,2.99,0,FLOORS.tile.mat,FLOORS.tile.size,false,true);
+  quad(11.65,0.89,13.6,2.99,H,MAT.ceil,1,false,false,ceilGroup);
+  roofOver(11.5,0.7,13.8,3.3);
+  aoUV(addBox(11.6,0.79,13.7,0.89,0,H,CAPPED),0,H);aoUV(addBox(13.6,0.89,13.7,3.19,0,H,CAPPED),0,H);aoUV(addBox(12.7,2.99,13.6,3.19,0,H,CAPPED),0,H);
+  F(11.72,1.62,12.2,2.33,0,0.014,0x4a4640,false);
+  F(11.65,2.58,11.675,2.66,1.22,1.36,MAT.black,false);
+  dl(12.6,1.95,1.3);
   /* 매입등 */
   grid(4.2,6.7,8.6,11.8,3,4);grid(5.1,1.8,8.1,4.9,2,3);grid(1.9,5.4,12.5,6.2,6,1);
   grid(0.2,6.7,4.0,10.0,2,2);grid(1.9,2.0,4.9,4.9,2,2);grid(8.8,7.3,11.2,10.0,2,2);grid(11.4,7.3,13.9,10.0,2,2);
@@ -1122,7 +1133,7 @@ function loadHome(id){
   if(!HOMES[id])id=HOME_ORDER[0];
   var def=HOMES[id];
   if(HOME===def)return;
-  HOME=def;HOME_ID=id;PLAN_W=def.W;PLAN_D=def.D;WALLS=def.walls;SHAFTS=def.shafts;ROOMS=def.rooms;LAMPS=def.lamps;START=def.start;HALL_Z=def.hallZ;
+  HOME=def;HOME_ID=id;PLAN_W=def.W;PLAN_D=def.D;WALLS=def.walls;SHAFTS=def.shafts;ROOMS=def.rooms;LAMPS=def.lamps;START=def.start;HALL_Z=def.hallZ;FROM=def.from||{x:def.start.x,z:def.hallZ,yaw:def.start.yaw};
   applyTheme(THEMES[def.theme]);
   clearGroup(world);clearGroup(ceilGroup);clearGroup(labelGroup);clearGroup(lightGroup);entryDoor=null;
   SOLIDS.length=0;MAP_WALLS.length=0;MAP_GLASS.length=0;MAP_FURN.length=0;
@@ -1306,7 +1317,7 @@ function placeLanding(){
   camera.position.set(PLAN_W/2+Math.sin(orbit)*dist*0.77,dist*0.64,PLAN_D/2+Math.cos(orbit)*dist*0.77);
   camera.lookAt(PLAN_W/2,0.6,PLAN_D/2);
 }
-function setDoor(open){if(entryDoor)entryDoor.rotation.y=-open*1.72;}
+function setDoor(open){if(entryDoor)entryDoor.rotation.y=(entryDoor.userData.base||0)-open*1.72;}
 function showLanding(){state='landing';keys={};bob=0;setDoor(HOME&&HOME.stayOpen?1:0);landing.hidden=false;applyScene();}
 function enterWalk(){
   state='walk';bob=0;setDoor(HOME.stayOpen?1:0);goHome();applyScene();hint.classList.remove('gone');
@@ -1315,12 +1326,12 @@ function enterWalk(){
 function beginIntro(){
   landing.hidden=true;
   if(REDUCED){topMode=false;enterWalk();setTop(false);return;}
-  state='entering';intro.t=0;bob=0;P.x=START.x;P.z=HALL_Z;P.yaw=Math.PI;P.pitch=0;setDoor(0);setTop(false);
+  state='entering';intro.t=0;bob=0;P.x=FROM.x;P.z=FROM.z;P.yaw=FROM.yaw;P.pitch=0;setDoor(0);setTop(false);
 }
 function introStep(dt){
   intro.t+=dt;var t=intro.t;
   var o=ease(clamp((t-0.6)/1.5,0,1)), m=ease(clamp((t-1.5)/2.5,0,1)), c=ease(clamp((t-3.9)/0.8,0,1));
-  P.z=HALL_Z+(START.z-HALL_Z)*m;bob=Math.sin(m*Math.PI*6)*0.014;setDoor(HOME.stayOpen?o:o*(1-c));
+  P.x=FROM.x+(START.x-FROM.x)*m;P.z=FROM.z+(START.z-FROM.z)*m;P.yaw=FROM.yaw+(START.yaw-FROM.yaw)*ease(clamp((m-0.5)/0.5,0,1));bob=Math.sin(m*Math.PI*6)*0.014;setDoor(o*(1-c));
   if(t>=4.8)enterWalk();
 }
 function swap(fn){
