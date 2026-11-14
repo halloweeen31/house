@@ -7,8 +7,8 @@
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>아파트 평면도 3D 워크스루</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>영종어울림2차 3D 집 구경</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@600&display=swap">
 <style>
 /* Layout: full-bleed 3D viewport. Annotation chips sit at the corners like the title block and key plan on a drawing sheet. */
 :root{
@@ -19,6 +19,13 @@
   --paper-dim:#b9c0c4;
   --rule:rgba(245,243,238,.2);
   --accent:#ff7a45;
+  --accent-ink:#b0461b;
+  --paper-bg:#e9e6df;
+  --ink-soft:#566068;
+  --card:#fbfaf7;
+  --card-line:rgba(29,35,39,.2);
+  --curtain:#0d0f10;
+  --font-display:"Noto Serif KR","Nanum Myeongjo","Batang",serif;
   --font-ui:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --font-num:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   color-scheme:light;
@@ -67,6 +74,39 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .start.gone{opacity:0}
 .stage.top .map,.stage.top .keys{display:none}
 .fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--sky);color:var(--ink);font-size:15px}
+.stage.is-landing .hud,.stage.is-entering .hud{visibility:hidden}
+.stage.is-landing .start,.stage.is-entering .start{display:none}
+.landing{
+  position:absolute;inset:0;display:flex;align-items:center;overflow:auto;color:var(--ink);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:24px;
+  background:linear-gradient(90deg,var(--paper-bg) 0%,var(--paper-bg) 28%,rgba(233,230,223,0) 56%);
+}
+.landing-inner{width:min(430px,100%);margin-left:clamp(0px,4vw,56px);display:grid;gap:18px}
+.brand{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;color:var(--ink-soft)}
+.headline{margin:0;font-family:var(--font-display);font-weight:600;font-size:clamp(27px,4vw,42px);line-height:1.3;text-wrap:balance;word-break:keep-all}
+.lede{margin:0;font-size:15px;line-height:1.7;color:var(--ink-soft);word-break:keep-all}
+.homes{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.home-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:8px;border:1px solid var(--card-line);background:var(--card);color:var(--ink);transition:transform .18s,box-shadow .18s,border-color .18s}
+button.home-card{cursor:pointer}
+button.home-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(29,35,39,.16);border-color:var(--ink);background:var(--card)}
+.home-card canvas{display:block;width:112px;height:auto;border-radius:4px;background:var(--paper)}
+.home-text{min-width:0}
+.home-name{display:block;font-size:16px;font-weight:600;word-break:keep-all}
+.home-type{display:block;margin-top:2px;font-size:13px;color:var(--ink-soft)}
+.home-spec{display:block;margin-top:4px;font-family:var(--font-num);font-size:11.5px;line-height:1.5;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.home-go{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--accent-ink)}
+.home-card.soon{grid-template-columns:minmax(0,1fr);padding:14px;border-style:dashed;background:transparent}
+.home-card.soon .home-name{font-weight:500;color:var(--ink-soft)}
+.intro-cap{position:absolute;left:0;right:0;bottom:11%;display:none;text-align:center;pointer-events:none;padding-inline:16px}
+.intro-cap div{display:inline-block;background:var(--chip);color:var(--paper);padding:10px 20px;border-radius:6px}
+.intro-cap b{display:block;font-family:var(--font-display);font-weight:600;font-size:clamp(20px,3vw,30px);line-height:1.3}
+.intro-cap span{display:block;margin-top:2px;font-size:12px;letter-spacing:.2em;color:var(--paper-dim)}
+.stage.is-entering .intro-cap{display:block;animation:capFade 4.7s ease both}
+@keyframes capFade{0%{opacity:0}14%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.curtain{position:absolute;inset:0;background:var(--curtain);opacity:0;pointer-events:none;transition:opacity .38s ease}
+.curtain.on{opacity:1}
 @media (pointer:coarse){.pad{display:grid}.keys{display:none}}
 @media (max-width:640px){
   .loc h1{font-size:19px}
@@ -75,14 +115,21 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
   .keys{display:none}
   .help{padding:8px}
 }
-@media (prefers-reduced-motion:reduce){.start{transition:none}}
+@media (max-width:640px){
+  .landing{align-items:flex-end;background:linear-gradient(0deg,var(--paper-bg) 0%,var(--paper-bg) 50%,rgba(233,230,223,0) 68%)}
+  .landing-inner{margin-left:0;gap:12px}
+  .lede{font-size:14px}
+  .home-card{grid-template-columns:88px minmax(0,1fr)}
+  .home-card canvas{width:88px}
+}
+@media (prefers-reduced-motion:reduce){.start,.curtain,.home-card{transition:none}}
 </style>
 
-<div class="stage" id="stage">
+<div class="stage is-landing" id="stage">
   <canvas id="view" tabindex="0" aria-label="아파트 내부 3D 화면. 방향키로 이동합니다."></canvas>
   <div class="hud">
     <section class="chip loc" aria-live="polite">
-      <p class="eyebrow">지금 위치</p>
+      <p class="eyebrow">영종어울림2차 · 지금 위치</p>
       <h1 id="roomName">현관</h1>
       <p class="dim"><span id="roomDim">2,930 × 2,510 mm</span><span id="roomArea">7.4㎡</span></p>
     </section>
@@ -100,6 +147,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <div class="btns">
         <button type="button" id="btnTop" aria-pressed="false">위에서 보기 (V)</button>
         <button type="button" id="btnHome">현관으로 (R)</button>
+        <button type="button" id="btnMenu">집 고르기</button>
       </div>
     </section>
     <div class="pad" aria-label="이동 버튼">
@@ -110,6 +158,36 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
     </div>
   </div>
   <div class="start" id="startHint">화면을 한 번 누른 뒤 방향키 ↑ ↓ ← → 로 걸어 보세요</div>
+  <section class="landing" id="landing" aria-label="집 고르기">
+    <div class="landing-inner">
+      <p class="brand">집 구경</p>
+      <h2 class="headline">도면 속 집을 걸어서 미리 둘러보세요</h2>
+      <p class="lede">평면도에 적힌 치수 그대로 지은 집입니다. 집을 고르면 현관문이 열리고 안으로 들어갑니다.</p>
+      <ul class="homes">
+        <li>
+          <button type="button" class="home-card" id="homeA">
+            <canvas id="thumbA" width="224" height="173" aria-hidden="true"></canvas>
+            <span class="home-text">
+              <span class="home-name">영종어울림2차</span>
+              <span class="home-type">방 4개 · 욕실 2개 · 4베이</span>
+              <span class="home-spec" id="specA">17,600 × 13,350 mm</span>
+              <span class="home-go">문 열고 들어가기</span>
+            </span>
+          </button>
+        </li>
+        <li>
+          <div class="home-card soon">
+            <span class="home-text">
+              <span class="home-name">다음 집</span>
+              <span class="home-spec">다른 평면도가 준비되면 여기에 나타납니다</span>
+            </span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+  <div class="intro-cap" aria-hidden="true"><div><b>영종어울림2차</b><span>어서 오세요</span></div></div>
+  <div class="curtain" id="curtain" aria-hidden="true"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -467,6 +545,7 @@ function aoUV(mesh,y0,y1){
 /* 벽 축 좌표(a..b)와 두께를 평면 사각형으로 */
 function span(w,a,b,half){return w.ax==='h'?[a,w.c-half,b,w.c+half]:[w.c-half,a,w.c+half,b];}
 var CAPPED=[MAT.wall,MAT.wall,MAT.wallTop,MAT.wall,MAT.wall,MAT.wall];
+var entryDoor=null;
 function wallPiece(w,a,b,y0,y1){
   if(b-a<0.001||y1-y0<0.001)return;
   var r=span(w,a,b,w.t/2);
@@ -510,9 +589,14 @@ function buildWall(w){
     else if(o.kind==='open'){doorFrame(w,o);}
     else if(o.kind==='door'){doorFrame(w,o);doorLeaf(w,o);}
     else if(o.kind==='entry'){
-      doorFrame(w,o);var r=span(w,o.a+0.05,o.b-0.05,0.035);addBox(r[0],r[1],r[2],r[3],0,o.head-0.05,MAT.entryDoor);
-      addBox(o.b-0.2,w.c+0.035,o.b-0.16,w.c+0.1,0.86,1.2,MAT.steel);
-      addBox(o.b-0.26,w.c+0.035,o.b-0.1,w.c+0.05,1.28,1.42,MAT.black);
+      doorFrame(w,o);
+      var dw=(o.b-o.a)-0.1, dh=o.head-0.05;
+      entryDoor=new THREE.Group();entryDoor.position.set(o.a+0.05,0,w.c);world.add(entryDoor);
+      addBox(0,-0.035,dw,0.035,0,dh,MAT.entryDoor,entryDoor);
+      [1,-1].forEach(function(sd){
+        addBox(dw-0.15,sd*0.035,dw-0.11,sd*0.1,0.86,1.2,MAT.steel,entryDoor);
+        addBox(dw-0.21,sd*0.035,dw-0.05,sd*0.05,1.28,1.42,MAT.black,entryDoor);
+      });
       var blk=span(w,o.a,o.b,w.t/2);SOLIDS.push(blk);MAP_FURN.push(blk);
     }
     cur=o.b;
@@ -658,6 +742,19 @@ SOLIDS.push([10.32,3.17,11.29,5.56]); /* 닫힌 수납장 안쪽은 들어갈 �
 SHAFTS.forEach(function(r){aoUV(addBox(r[0],r[1],r[2],r[3],0,H,CAPPED),0,H);SOLIDS.push(r);MAP_WALLS.push(r);});
 tileRoom([0,1.79,2.62,5.05],[0.1,0.06,0.06,0.06],[0.70,1.62]);
 tileRoom([14.28,3.11,16.18,5.62],[0.06,0.1,0.1,0.06],[14.34,15.26]);
+
+/* 현관 밖 계단실: 문이 열리고 들어오는 장면에 쓰인다 */
+(function(){
+  quad(12.12,0.9,14.3,3.01,0,FLOORS.tile.mat,FLOORS.tile.size,false,true);
+  quad(12.12,0.9,14.3,3.01,H,MAT.ceil,1,false,false,ceilGroup);
+  var roof=addBox(11.9,0.7,14.5,3.1,H-0.02,H+0.12,MAT.roof,ceilGroup);roof.castShadow=true;roof.receiveShadow=false;
+  aoUV(addBox(12.02,0.8,14.4,0.9,0,H,CAPPED),0,H);aoUV(addBox(14.3,0.9,14.4,3.01,0,H,CAPPED),0,H);
+  addBox(12.12,0.9,14.3,0.912,0,0.07,MAT.base);addBox(14.288,0.9,14.3,3.01,0,0.07,MAT.base);
+  F(12.36,2.5,13.08,2.97,0,0.014,0x4a4640,false);
+  F(13.32,2.985,13.4,3.01,1.22,1.36,MAT.black,false);
+  var d=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.006,16),MAT.lampGlow);d.position.set(12.72,H-0.004,2.0);ceilGroup.add(d);
+  var l=new THREE.PointLight(0xffe0b8,0.6,5,2);l.position.set(12.72,H-0.3,1.9);scene.add(l);
+})();
 
 /* 조명: 은은한 실내등과 매입등 */
 LAMPS.forEach(function(p){
@@ -816,7 +913,7 @@ var marker=new THREE.Group();marker.visible=false;scene.add(marker);
 })();
 
 /* ---------- 이동과 충돌 ---------- */
-var P={x:START.x,z:START.z,yaw:START.yaw,pitch:0}, topMode=false, keys={};
+var P={x:START.x,z:START.z,yaw:START.yaw,pitch:0}, topMode=false, keys={}, state='landing', bob=0;
 function clamp(n,a,b){return n<a?a:(n>b?b:n);}
 function resolve(x,z){
   for(var it=0;it<3;it++){
@@ -895,6 +992,7 @@ function resize(){
   renderer.setSize(w,hh,false);camera.aspect=w/hh;camera.updateProjectionMatrix();
 }
 function placeCamera(){
+  if(state==='landing'){placeLanding();return;}
   if(topMode){
     var fov=46, t=Math.tan(fov*Math.PI/360), need=Math.max((PLAN_D+2.2)/2/t,(PLAN_W+2.2)/2/(t*camera.aspect));
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
@@ -902,15 +1000,61 @@ function placeCamera(){
     marker.position.set(P.x,0,P.z);marker.rotation.y=P.yaw;
   }else{
     if(camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix();}
-    camera.up.set(0,1,0);camera.position.set(P.x,EYE,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');
+    camera.up.set(0,1,0);camera.position.set(P.x,EYE+bob,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');
   }
 }
+function applyScene(){
+  var open=(state==='landing')||topMode, lab=topMode&&state==='walk';
+  ceilGroup.visible=!open;outside.visible=!open;scene.background=open?PAPER:null;sun.intensity=open?1.0:2.9;
+  labelGroup.visible=lab;marker.visible=lab;renderer.shadowMap.needsUpdate=true;
+  stage.classList.toggle('top',lab);stage.classList.toggle('is-landing',state==='landing');stage.classList.toggle('is-entering',state==='entering');
+  if(state!=='landing')camera.clearViewOffset();
+}
 function setTop(on){
-  topMode=!!on;ceilGroup.visible=!topMode;labelGroup.visible=topMode;marker.visible=topMode;
-  scene.background=topMode?PAPER:null;outside.visible=!topMode;sun.intensity=topMode?1.0:2.9;renderer.shadowMap.needsUpdate=true;stage.classList.toggle('top',topMode);
+  topMode=!!on;applyScene();
   var b=document.getElementById('btnTop');b.setAttribute('aria-pressed',topMode?'true':'false');b.textContent=topMode?'걸어서 보기 (V)':'위에서 보기 (V)';
 }
 function goHome(){P.x=START.x;P.z=START.z;P.yaw=START.yaw;P.pitch=0;}
+
+/* ---------- 메인 화면, 그리고 현관문이 열리며 들어가는 장면 ---------- */
+var REDUCED=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var landing=document.getElementById('landing'), curtain=document.getElementById('curtain');
+var orbit=0.62, intro={t:0}, busy=false, HALL_Z=1.5;
+function ease(t){return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+function placeLanding(){
+  var w=stage.clientWidth||1, hh=stage.clientHeight||1, wide=(w/hh>1.05)&&w>640;
+  var fov=36, t=Math.tan(fov*Math.PI/360), dist=Math.max(30,25/((wide?0.58:1)*2*t*(w/hh)));
+  camera.fov=fov;
+  if(wide)camera.setViewOffset(w,hh,-0.2*w,0,w,hh);else camera.setViewOffset(w,hh,0,0.2*hh,w,hh);
+  camera.up.set(0,1,0);
+  camera.position.set(PLAN_W/2+Math.sin(orbit)*dist*0.77,dist*0.64,PLAN_D/2+Math.cos(orbit)*dist*0.77);
+  camera.lookAt(PLAN_W/2,0.6,PLAN_D/2);
+}
+function setDoor(open){if(entryDoor)entryDoor.rotation.y=-open*1.72;}
+function showLanding(){state='landing';keys={};bob=0;setDoor(0);landing.hidden=false;applyScene();}
+function enterWalk(){
+  state='walk';bob=0;setDoor(0);goHome();applyScene();hint.classList.remove('gone');
+  try{canvas.focus({preventScroll:true});}catch(err){}
+}
+function beginIntro(){
+  landing.hidden=true;
+  if(REDUCED){topMode=false;enterWalk();setTop(false);return;}
+  state='entering';intro.t=0;bob=0;P.x=START.x;P.z=HALL_Z;P.yaw=Math.PI;P.pitch=0;setDoor(0);setTop(false);
+}
+function introStep(dt){
+  intro.t+=dt;var t=intro.t;
+  var o=ease(clamp((t-0.6)/1.5,0,1)), m=ease(clamp((t-1.5)/2.5,0,1)), c=ease(clamp((t-3.9)/0.8,0,1));
+  P.z=HALL_Z+(START.z-HALL_Z)*m;bob=Math.sin(m*Math.PI*6)*0.014;setDoor(o*(1-c));
+  if(t>=4.8)enterWalk();
+}
+function swap(fn){
+  if(busy)return;
+  if(REDUCED){fn();return;}
+  busy=true;curtain.classList.add('on');
+  setTimeout(function(){fn();curtain.classList.remove('on');busy=false;},420);
+}
+function chooseHome(){if(state==='landing')swap(beginIntro);}
+function backToMenu(){if(state!=='landing')swap(showLanding);}
 function frame(){placeCamera();updateHud();drawMini();renderer.render(scene,camera);}
 
 /* ---------- 입력 ---------- */
@@ -919,6 +1063,8 @@ function hideHint(){hint.classList.add('gone');}
 var MOVE={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,KeyW:1,KeyA:1,KeyS:1,KeyD:1,ShiftLeft:1,ShiftRight:1};
 window.addEventListener('keydown',function(e){
   if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  if(state==='landing')return;
+  if(state==='entering'){if(!e.repeat)enterWalk();return;}
   if(MOVE[e.code]){keys[e.code]=true;hideHint();if(e.code.indexOf('Arrow')===0)e.preventDefault();}
   else if(e.code==='KeyV'&&!e.repeat){setTop(!topMode);}
   else if(e.code==='KeyR'&&!e.repeat){goHome();}
@@ -927,6 +1073,7 @@ window.addEventListener('keyup',function(e){if(MOVE[e.code])keys[e.code]=false;}
 window.addEventListener('blur',function(){keys={};});
 var drag=null;
 canvas.addEventListener('pointerdown',function(e){
+  if(state==='entering'){enterWalk();return;}
   canvas.focus({preventScroll:true});hideHint();drag={x:e.clientX,y:e.clientY};
   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
 });
@@ -947,26 +1094,36 @@ Array.prototype.forEach.call(document.querySelectorAll('.pad button'),function(b
 });
 document.getElementById('btnTop').addEventListener('click',function(){setTop(!topMode);canvas.focus({preventScroll:true});});
 document.getElementById('btnHome').addEventListener('click',function(){goHome();canvas.focus({preventScroll:true});});
+document.getElementById('btnMenu').addEventListener('click',backToMenu);
+(function(){
+  document.getElementById('homeA').addEventListener('click',chooseHome);
+  var th=document.getElementById('thumbA');th.getContext('2d').drawImage(base,0,0,th.width,th.height);
+  var area=0;ROOMS.forEach(function(r){r.rects.forEach(function(q){area+=(q[2]-q[0])*(q[3]-q[1]);});});
+  document.getElementById('specA').textContent='17,600 × 13,350 mm · 바닥 약 '+Math.round(area)+'㎡ ('+Math.round(area/3.3058)+'평, 발코니 포함)';
+})();
 
 /* ---------- 시작 ---------- */
 function start(saved){
-  if(saved&&saved.p&&isFinite(saved.p.x)&&isFree(saved.p.x,saved.p.z)){P.x=saved.p.x;P.z=saved.p.z;P.yaw=saved.p.yaw||0;}
-  if(saved&&saved.top)setTop(true);
+  if(saved&&saved.walk){
+    landing.hidden=true;state='walk';
+    if(saved.p&&isFinite(saved.p.x)&&isFree(saved.p.x,saved.p.z)){P.x=saved.p.x;P.z=saved.p.z;P.yaw=saved.p.yaw||0;}
+    setTop(!!saved.top);
+  }else{showLanding();}
   resize();
   if(window.ResizeObserver){new ResizeObserver(resize).observe(stage);}else{window.addEventListener('resize',resize);}
   var last=performance.now();
   (function loop(now){
     var dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;
-    step(dt);frame();requestAnimationFrame(loop);
+    if(state==='walk')step(dt);else if(state==='entering')introStep(dt);else if(!REDUCED)orbit+=dt*0.05;
+    frame();requestAnimationFrame(loop);
   })(last);
-  try{canvas.focus({preventScroll:true});}catch(err){}
 }
 var hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot){try{hot.snapshot(function(){return {p:{x:P.x,z:P.z,yaw:P.yaw},top:topMode};});}catch(err){}}
+if(hot&&hot.snapshot){try{hot.snapshot(function(){return {walk:state!=='landing',p:{x:P.x,z:P.z,yaw:P.yaw},top:topMode};});}catch(err){}}
 if(hot&&hot.ready){hot.ready(start);}else{start((hot&&hot.data)||{});}
 
 /* 점검용 */
-window.__home={P:P,tp:function(x,z,deg){P.x=x;P.z=z;if(deg!=null)P.yaw=deg*Math.PI/180;P.pitch=0;frame();},top:function(on){setTop(on);resize();frame();},frame:function(){resize();frame();},solids:SOLIDS.length,free:isFree,res:resolve,info:renderer.info};
+window.__home={P:P,tp:function(x,z,deg){P.x=x;P.z=z;if(deg!=null)P.yaw=deg*Math.PI/180;P.pitch=0;frame();},top:function(on){setTop(on);resize();frame();},frame:function(){resize();frame();},solids:SOLIDS.length,free:isFree,res:resolve,info:renderer.info,choose:chooseHome,menu:backToMenu,introAt:function(t){if(state==='entering'){intro.t=t;introStep(0);}frame();},state:function(){return state;},cam:camera};
 })();
 </script>
 
